@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AstroMath: Randomized Mission</title>
+    <style>
+        :root { --neon-green: #39ff14; --space-blue: #0a0b1e; --star-gold: #ffd700; }
+        body { margin: 0; background: var(--space-blue); color: white; font-family: 'Arial', sans-serif; overflow-x: hidden; }
+        .screen { display: none; flex-direction: column; align-items: center; justify-content: flex-start; min-height: 100vh; padding: 20px; box-sizing: border-box; }
+        .active { display: flex; }
+        .map-container { display: flex; flex-wrap: wrap; justify-content: center; gap: 30px; max-width: 1000px; margin-top: 20px; padding-bottom: 50px; }
+        .planet { width: 100px; height: 100px; border-radius: 50%; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: bold; font-size: 24px; transition: 0.3s; border: 3px solid rgba(255,255,255,0.2); position: relative; box-shadow: 0 0 15px rgba(0,0,0,0.5); }
+        .planet:hover { transform: scale(1.15); border-color: var(--neon-green); box-shadow: 0 0 25px var(--neon-green); }
+        .planet span { position: absolute; bottom: -25px; font-size: 12px; color: #ccc; white-space: nowrap; }
+        #game-box { width: 95%; max-width: 500px; padding: 30px; border: 2px solid var(--neon-green); border-radius: 30px; background: rgba(0,0,0,0.9); margin-top: 20px; text-align: center; }
+        .btn { padding: 15px 30px; margin: 10px; font-size: 28px; cursor: pointer; background: none; border: 2px solid var(--neon-green); color: var(--neon-green); border-radius: 12px; min-width: 100px; }
+        .btn:hover { background: var(--neon-green); color: black; }
+        .progress-container { width: 100%; background: #222; height: 15px; border-radius: 10px; margin: 15px 0; border: 1px solid #444; }
+        #progress-bar { width: 0%; height: 100%; background: var(--neon-green); transition: 0.4s; }
+        .header { display: flex; justify-content: space-between; width: 100%; max-width: 600px; margin-bottom: 20px; }
+        .back-btn { cursor: pointer; color: var(--neon-green); font-weight: bold; font-size: 18px; }
+    </style>
+</head>
+<body>
+
+    <div id="map-screen" class="screen active">
+        <h1 style="color: var(--star-gold); margin-bottom: 5px;">AstroMath Galaxy</h1>
+        <p>Randomized Missions: Complete all 12 to master the planet!</p>
+        <div class="map-container">
+            <div class="planet" style="background: radial-gradient(circle at 30% 30%, #ff5f6d, #000);" onclick="startLevel(2)">2x <span>Planet 2</span></div>
+            <div class="planet" style="background: radial-gradient(circle at 30% 30%, #ffc371, #000);" onclick="startLevel(3)">3x <span>Planet 3</span></div>
+            <div class="planet" style="background: radial-gradient(circle at 30% 30%, #ee9ca7, #000);" onclick="startLevel(4)">4x <span>Planet 4</span></div>
+            <div class="planet" style="background: radial-gradient(circle at 30% 30%, #4facfe, #000);" onclick="startLevel(5)">5x <span>Planet 5</span></div>
+            <div class="planet" style="background: radial-gradient(circle at 30% 30%, #00f2fe, #000);" onclick="startLevel(6)">6x <span>Planet 6</span></div>
+            <div class="planet" style="background: radial-gradient(circle at 30% 30%, #a18cd1, #000);" onclick="startLevel(7)">7x <span>Planet 7</span></div>
+            <div class="planet" style="background: radial-gradient(circle at 30% 30%, #fbc2eb, #000);" onclick="startLevel(8)">8x <span>Planet 8</span></div>
+            <div class="planet" style="background: radial-gradient(circle at 30% 30%, #84fab0, #000);" onclick="startLevel(9)">9x <span>Planet 9</span></div>
+            <div class="planet" style="background: radial-gradient(circle at 30% 30%, #5ee7df, #000);" onclick="startLevel(10)">10x <span>Planet 10</span></div>
+            <div class="planet" style="background: radial-gradient(circle at 30% 30%, #fccb90, #000);" onclick="startLevel(11)">11x <span>Planet 11</span></div>
+            <div class="planet" style="background: radial-gradient(circle at 30% 30%, #d299c2, #000);" onclick="startLevel(12)">12x <span>Planet 12</span></div>
+        </div>
+    </div>
+
+    <div id="game-screen" class="screen">
+        <div class="header">
+            <div class="back-btn" onclick="showMap()">⬅ BACK TO MAP</div>
+            <div style="color: var(--star-gold)">STARDUST: <span id="score-val">0</span></div>
+        </div>
+        <div id="game-box">
+            <h2 id="level-title" style="margin: 0;">Planet</h2>
+            <div class="progress-container"><div id="progress-bar"></div></div>
+            <div id="question" style="font-size: 70px; margin: 20px 0; font-weight: bold; color: white;">0 × 0</div>
+            <div id="options"></div>
+            <p id="feedback" style="height: 30px; font-weight: bold; margin-top: 20px;"></p>
+        </div>
+    </div>
+
+    <script>
+        let currentTable = 0;
+        let missionQueue = []; // This will hold the randomized numbers 1-12
+        let score = 0;
+        let currentAnswer = 0;
+        let solvedInCurrentMission = 0;
+
+        function startLevel(table) {
+            currentTable = table;
+            solvedInCurrentMission = 0;
+            
+            // 1. Create a list from 1 to 12
+            missionQueue = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+            
+            // 2. Shuffle the list (Fisher-Yates Shuffle)
+            for (let i = missionQueue.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [missionQueue[i], missionQueue[j]] = [missionQueue[j], missionQueue[i]];
+            }
+            
+            document.getElementById('level-title').innerText = `Mission: ${table}x (Random)`;
+            document.getElementById('map-screen').classList.remove('active');
+            document.getElementById('game-screen').classList.add('active');
+            updateUI();
+            generateQuestion();
+        }
+
+        function showMap() {
+            document.getElementById('game-screen').classList.remove('active');
+            document.getElementById('map-screen').classList.add('active');
+        }
+
+        function updateUI() {
+            const percent = (solvedInCurrentMission / 12) * 100;
+            document.getElementById('progress-bar').style.width = percent + "%";
+            document.getElementById('score-val').innerText = score;
+        }
+
+        function generateQuestion() {
+            // Pick the next number from our randomized queue
+            let multiplier = missionQueue[solvedInCurrentMission];
+            currentAnswer = currentTable * multiplier;
+            
+            document.getElementById('question').innerText = `${currentTable} × ${multiplier}`;
+            document.getElementById('feedback').innerText = "";
+
+            // Create choices
+            let choices = [currentAnswer, currentAnswer + currentTable, currentAnswer - currentTable];
+            if (multiplier === 1) choices = [currentAnswer, currentAnswer + 1, currentAnswer + 2];
+            
+            choices = [...new Set(choices.filter(n => n >= 0))].sort(() => Math.random() - 0.5);
+
+            const optionsDiv = document.getElementById('options');
+            optionsDiv.innerHTML = '';
+            choices.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'btn';
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(opt);
+                optionsDiv.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(val) {
+            const fb = document.getElementById('feedback');
+            if(val === currentAnswer) {
+                score += 10;
+                fb.innerText = "🚀 BLASTED! CORRECT";
+                fb.style.color = "var(--neon-green)";
+                solvedInCurrentMission++;
+                
+                if(solvedInCurrentMission >= 12) {
+                    setTimeout(() => {
+                        alert("MISSION COMPLETE! You've mastered all combinations on this planet.");
+                        showMap();
+                    }, 600);
+                } else {
+                    setTimeout(() => { updateUI(); generateQuestion(); }, 700);
+                }
+            } else {
+                fb.innerText = "💥 SHIELD IMPACT! TRY AGAIN";
+                fb.style.color = "#ff073a";
+            }
+        }
+    </script>
+</body>
+</html>
